@@ -65,7 +65,14 @@ def _metrics(y_true, y_pred, y_prob) -> dict:
     }
 
 
-def train(data_path: str | None = None, seed: int = 42, verbose: bool = True) -> dict:
+DEFAULT_MODEL = "Random Forest"
+
+
+def train(data_path: str | None = None, seed: int = 42, verbose: bool = True,
+          model_name: str = DEFAULT_MODEL) -> dict:
+    """Evaluate all candidate models for comparison, then deploy ``model_name``
+    (Random Forest by default). Pass ``model_name="best"`` to deploy whichever
+    model has the highest cross-validated F1."""
     df, source = load_dataset(data_path)
     X, y = df[FEATURES], df[TARGET]
     X_train, X_test, y_train, y_test = train_test_split(
@@ -97,12 +104,21 @@ def train(data_path: str | None = None, seed: int = 42, verbose: bool = True) ->
         print(f"{'Q-CHAT-10 rule (>3)':22s} test acc={baseline['accuracy']:.3f} "
               f"sens={baseline['recall_sensitivity']:.3f} spec={baseline['specificity']:.3f}")
 
-    best_name = max(results, key=lambda n: results[n]["cv_f1_mean"])
+    if model_name == "best":
+        best_name = max(results, key=lambda n: results[n]["cv_f1_mean"])
+    elif model_name in results:
+        best_name = model_name
+    else:
+        raise ValueError(f"Unknown model {model_name!r}; choose from {list(results)} or 'best'")
     # Refit the selected model on all data for deployment.
     best_model = candidate_models(seed)[best_name].fit(X, y)
+    importances = getattr(best_model, "feature_importances_", None)
+    importances = ({f: round(float(v), 4) for f, v in zip(FEATURES, importances)}
+                   if importances is not None else {})
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": best_model, "features": FEATURES, "name": best_name}, MODEL_PATH)
+    joblib.dump({"model": best_model, "features": FEATURES, "name": best_name,
+                 "importances": importances}, MODEL_PATH)
 
     report = {
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -110,13 +126,14 @@ def train(data_path: str | None = None, seed: int = 42, verbose: bool = True) ->
         "n_samples": int(len(df)),
         "asd_rate": round(float(np.mean(y)), 4),
         "selected_model": best_name,
+        "feature_importances": importances,
         "models": results,
         "qchat_rule_baseline": baseline,
     }
     METRICS_PATH.write_text(json.dumps(report, indent=2))
     if verbose:
         print(f"\nData: {source} ({len(df)} rows)")
-        print(f"Selected model: {best_name} -> {MODEL_PATH}")
+        print(f"Deployed model: {best_name} -> {MODEL_PATH}")
     return report
 
 
@@ -125,8 +142,10 @@ def main() -> None:
     parser.add_argument("--data", help="CSV with A1..A10, Age_Mons, Sex, Jaundice, "
                         "Family_mem_with_ASD and Class/ASD Traits columns")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help=f"Model to deploy (default: {DEFAULT_MODEL}; 'best' = highest CV F1)")
     args = parser.parse_args()
-    train(args.data, args.seed)
+    train(args.data, args.seed, model_name=args.model)
 
 
 if __name__ == "__main__":

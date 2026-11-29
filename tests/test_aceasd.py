@@ -28,6 +28,8 @@ def test_predictions_are_sensible():
     assert not low.asd_traits and low.risk_level == "Low"
     assert high.asd_traits and high.risk_level == "High"
     assert high.qchat_flag and high.qchat_score == 10
+    assert high.model_name == "Random Forest"
+    assert len(high.factors) == 10 and high.factors[0]["weight"] == 1.0
 
 
 def test_age_out_of_range():
@@ -43,14 +45,17 @@ def client():
 
 def test_pages(client):
     assert client.get("/").status_code == 200
-    assert client.get("/about").status_code == 200
+    about = client.get("/about")
+    assert about.status_code == 200 and b"pays most attention to" in about.data
 
 
 def test_form_submission(client):
-    data = {**{k: str(v) for k, v in ATYPICAL.items()}, "age_months": "20", "sex": "m"}
+    data = {**{k: str(v) for k, v in ATYPICAL.items()}, "age_months": "20", "sex": "m",
+            "child_name": "<b>Adam</b>"}
     resp = client.post("/screen", data=data)
     assert resp.status_code == 200
-    assert b"Early signs of ASD traits detected" in resp.data
+    assert b"Early signs of autism traits detected" in resp.data
+    assert b"&lt;b&gt;Adam&lt;/b&gt;" in resp.data  # name is escaped
 
 
 def test_form_validation(client):

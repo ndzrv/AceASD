@@ -80,6 +80,22 @@ QUESTIONS: list[Question] = [
 ]
 
 QUESTION_KEYS = [q.key for q in QUESTIONS]
+
+# UI helpers: an illustration (emoji) and a plain-language tip for each item.
+ICONS = {"A1": "📣", "A2": "👀", "A3": "👉", "A4": "✨", "A5": "🧸",
+         "A6": "🧭", "A7": "🤗", "A8": "💬", "A9": "👋", "A10": "🌫️"}
+TIPS = {
+    "A1": "Call your child's name from across the room while they are playing. Do they turn to look at you?",
+    "A2": "Think about everyday moments like feeding, playing or bath time. Does your child naturally look at your eyes?",
+    "A3": "When something they want is out of reach, does your child point at it with one finger?",
+    "A4": "Does your child point at things just to show you, such as a dog or an aeroplane, and then look at you?",
+    "A5": "Pretend play means acting out ideas: feeding a teddy, 'cooking', or talking on a toy phone.",
+    "A6": "Look at a toy across the room without pointing. Does your child turn to see what you are looking at?",
+    "A7": "When someone is sad or hurt, does your child come over, look concerned or try to give a hug?",
+    "A8": "Think about how your child started talking, compared with other children of the same age.",
+    "A9": "Gestures include waving bye-bye, nodding, shaking the head, or blowing a kiss.",
+    "A10": "This means staring into space for a while, not looking at anything in particular.",
+}
 REFERRAL_THRESHOLD = 3  # total score > 3 suggests referral
 
 

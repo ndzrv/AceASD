@@ -1,63 +1,107 @@
 {% extends "base.html" %}
 {% block title %}Result{% endblock %}
+{% set pct = (r.probability * 100)|round|int %}
 {% block content %}
-<section class="card result {{ 'positive' if r.asd_traits else 'negative' }}">
-  <p class="eyebrow">Screening result</p>
-  {% if r.asd_traits %}
-    <h1>Early signs of ASD traits detected</h1>
-    <p>Your answers show a pattern that is often seen in children with autism spectrum
-      disorder. <strong>This is not a diagnosis</strong> — many children with these signs
-      do not have autism — but we recommend arranging a developmental assessment.</p>
-  {% else %}
-    <h1>No significant ASD traits detected</h1>
-    <p>Your answers do not show the pattern usually linked to autism at this time. Keep
-      watching your child's development, and repeat the screening in a few months or if
-      anything changes. Trust your instincts: if you are worried, talk to a professional.</p>
-  {% endif %}
+<section class="result-wrap risk-{{ r.risk_level|lower }}">
 
-  <div class="stats">
-    <div class="stat">
-      <span class="label">ML risk level</span>
-      <span class="value risk-{{ r.risk_level|lower }}">{{ r.risk_level }}</span>
+  <div class="card result-hero">
+    <div class="gauge" style="--pct: {{ pct }}" data-pct="{{ pct }}">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="g-bg" cx="60" cy="60" r="52"/>
+        <circle class="g-fg" cx="60" cy="60" r="52" pathLength="100"/>
+      </svg>
+      <div class="g-center">
+        <span class="g-num" id="gNum">0</span><span class="g-pct">%</span>
+        <small>likelihood of<br>ASD traits</small>
+      </div>
     </div>
-    <div class="stat">
-      <span class="label">Model probability</span>
-      <span class="value">{{ '%.0f'|format(r.probability * 100) }}%</span>
-    </div>
-    <div class="stat">
-      <span class="label">Q-CHAT-10 score</span>
-      <span class="value">{{ r.qchat_score }}<small>/10</small></span>
-      <span class="sub">{{ 'Above' if r.qchat_flag else 'Not above' }} referral cut-off (&gt;3)</span>
+
+    <div class="result-text">
+      <span class="badge">{{ r.risk_level }} likelihood</span>
+      {% if r.asd_traits %}
+        <h1>Early signs of autism traits detected</h1>
+        <p>{{ child_name ~ "'s" if child_name else "Your child's" }} answers show a pattern often seen in children
+          with autism. <strong>This is not a diagnosis.</strong> Many children with these signs
+          do not have autism, but a developmental assessment is recommended so you can get
+          clear answers and early support if needed.</p>
+      {% else %}
+        <h1>No significant autism traits detected</h1>
+        <p>{{ child_name ~ "'s" if child_name else "Your child's" }} answers do not show the pattern usually linked
+          to autism right now. Keep enjoying and watching their development, and screen
+          again in a few months. Trust your instincts: if you're worried, talk to a professional.</p>
+      {% endif %}
     </div>
   </div>
 
-  <div class="meter" aria-hidden="true">
-    <div class="fill" style="width: {{ '%.0f'|format(r.probability * 100) }}%"></div>
+  <div class="result-cols">
+    <div class="card">
+      <h2>📊 Q-CHAT-10 score</h2>
+      <div class="score-line"><b>{{ r.qchat_score }}</b><span>/ 10</span>
+        <span class="tag {{ 'tag-warn' if r.qchat_flag else 'tag-ok' }}">
+          {{ 'Above' if r.qchat_flag else 'Below' }} referral cut-off</span></div>
+      <div class="segments" aria-label="{{ r.qchat_score }} of 10 items flagged">
+        {% for i in range(10) %}
+        <span class="seg {{ 'on' if i < r.qchat_score }} {{ 'cut' if i == 3 }}" style="--d: {{ i * 70 }}ms"></span>
+        {% endfor %}
+      </div>
+      <p class="small">A score above 3 means a referral for assessment is usually suggested
+        under the standard Q-CHAT-10 rule. The marker shows the cut-off.</p>
+    </div>
+
+    <div class="card">
+      <h2>🌳 What influenced the result</h2>
+      {% if r.factors %}
+      <p class="small">Areas where your answers raised a flag, ranked by how much the Random
+        Forest relies on them.</p>
+      <ul class="factors">
+        {% for f in r.factors %}
+        <li style="--d: {{ loop.index0 * 90 }}ms">
+          <span class="f-label">{{ icons[f.key] }} {{ f.label }}</span>
+          <span class="f-bar"><span style="--w: {{ (f.weight * 100)|round|int }}%"></span></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">🎉 No behaviour areas were flagged in this screening.</div>
+      {% endif %}
+    </div>
   </div>
 
-  {% if r.flagged_items %}
-  <h2>Areas to discuss with a professional</h2>
-  <ul class="chips">
-    {% for item in r.flagged_items %}<li>{{ item }}</li>{% endfor %}
-  </ul>
-  {% endif %}
+  <div class="card">
+    <h2>🧭 Suggested next steps</h2>
+    <ol class="timeline">
+      {% if r.asd_traits or r.qchat_flag %}
+      <li><b>Book a check-up</b><span>See your paediatrician or family doctor and show them this result.</span></li>
+      <li><b>Ask for a referral</b><span>Request an assessment by a developmental specialist or a multidisciplinary team.</span></li>
+      <li><b>Start supporting now</b><span>You don't need a diagnosis to begin play-based activities, talking and shared reading.</span></li>
+      {% else %}
+      <li><b>Keep up routine check-ups</b><span>Developmental reviews help spot changes early.</span></li>
+      <li><b>Screen again later</b><span>Repeat AceASD every few months until age 3, or sooner if something changes.</span></li>
+      {% endif %}
+      <li><b>Keep notes</b><span>Write down examples of behaviours you notice, to share with professionals.</span></li>
+    </ol>
+  </div>
 
-  <h2>Next steps</h2>
-  <ul class="steps">
-    {% if r.asd_traits or r.qchat_flag %}
-    <li>Book an appointment with your paediatrician or family doctor and mention this screening.</li>
-    <li>Ask for a referral to a developmental specialist or multidisciplinary assessment team.</li>
-    <li>Early support helps — you don't need a diagnosis to start speech or play-based activities.</li>
-    {% else %}
-    <li>Continue routine developmental check-ups.</li>
-    <li>Re-screen every few months until age 3, or sooner if you notice changes.</li>
-    {% endif %}
-    <li>Write down examples of behaviours you notice to share with professionals.</li>
-  </ul>
-
-  <p class="small">Prediction by <strong>{{ r.model_name }}</strong> trained on Q-CHAT-10
-    item scores plus age, sex, jaundice and family history. See
-    <a href="{{ url_for('about') }}">About &amp; model</a> for accuracy figures.</p>
-  <a class="btn secondary" href="{{ url_for('index') }}">Start a new screening</a>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('index') }}">↺ Start a new screening</a>
+    <button type="button" class="btn ghost" onclick="window.print()">🖨️ Print / save as PDF</button>
+  </div>
+  <p class="small center">Prediction by the <strong>{{ r.model_name }}</strong> model, using
+    Q-CHAT-10 answers plus age, sex, jaundice and family history.
+    <a href="{{ url_for('about') }}">How accurate is it?</a></p>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Count the gauge number up in sync with the ring animation.
+  const g = document.querySelector('.gauge'), num = document.getElementById('gNum');
+  const target = +g.dataset.pct, t0 = performance.now(), dur = 1400;
+  (function tick(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    num.textContent = Math.round(target * e);
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+  requestAnimationFrame(() => document.body.classList.add('ready'));
+</script>
 {% endblock %}

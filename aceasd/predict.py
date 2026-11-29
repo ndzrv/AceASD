@@ -21,6 +21,9 @@ class ScreeningResult:
     risk_level: str  # "Low" | "Medium" | "High"
     model_name: str
     flagged_items: list[str] = field(default_factory=list)
+    # Flagged behaviour areas with the model's feature importance (0..1, relative),
+    # sorted most influential first: [{"key", "label", "weight"}].
+    factors: list[dict] = field(default_factory=list)
 
 
 @lru_cache(maxsize=1)
@@ -54,6 +57,12 @@ def predict(answers: dict[str, int], age_months: int, sex_male: bool,
     X = pd.DataFrame([row], columns=bundle["features"])
     prob = float(bundle["model"].predict_proba(X)[0, 1])
     total = qchat_total(items)
+    imp = bundle.get("importances") or {}
+    top = max((imp.get(q.key, 0) for q in QUESTIONS), default=0) or 1
+    factors = sorted(
+        ({"key": q.key, "label": q.hint, "weight": imp.get(q.key, 0) / top}
+         for q in QUESTIONS if items[q.key] == 1),
+        key=lambda f: f["weight"], reverse=True)
     return ScreeningResult(
         asd_traits=prob >= 0.5,
         probability=prob,
@@ -62,4 +71,5 @@ def predict(answers: dict[str, int], age_months: int, sex_male: bool,
         risk_level=_risk_level(prob),
         model_name=bundle["name"],
         flagged_items=[q.hint for q in QUESTIONS if items[q.key] == 1],
+        factors=factors,
     )

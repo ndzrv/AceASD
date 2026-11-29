@@ -8,13 +8,27 @@ and a **machine-learning classifier**.
 > diagnosis or assessment by medical professionals. A positive result means "talk to a
 > professional", not "your child has autism".
 
+## The experience
+
+- **Welcome screen**: an animated intro, and the parent ticks a box to confirm they understand this is not a diagnosis.
+- **Child profile**: an optional nickname (the questions then use it, e.g. "Does Adam point…"),
+  an age slider, and tap-cards for sex, jaundice and family history.
+- **One question per screen**: an illustration, a "💡 What should I look for?" tip, large
+  tappable answer cards, auto-advance, a progress bar and dots, and keyboard shortcuts
+  (<kbd>1</kbd>–<kbd>5</kbd> to answer, <kbd>←</kbd>/<kbd>→</kbd> to move).
+- **Review screen**: all answers as cards; tap one to change it.
+- **"Analysing" animation**, then an **animated result page** with a likelihood gauge,
+  the Q-CHAT-10 score bar with the cut-off marker, "what influenced the result"
+  (flagged areas ranked by Random Forest feature importance), next steps, and Print / save as PDF.
+- Works on phones, supports dark mode, and respects the "reduce motion" setting.
+
 ## How it works
 
 1. The parent answers the 10 Q-CHAT-10 questions (5 answer options each) and gives four
    background details: age in months, sex, jaundice at birth, and family history of ASD.
 2. Each answer is turned into a 0/1 item score using the official Q-CHAT-10 rules.
    For A1–A9, the last three options score 1. A10 ("stares at nothing") is reverse-scored.
-3. The 14 features go to the trained ML model, which returns:
+3. The 14 features go to the trained **Random Forest** (300 trees), which returns:
    - **ASD traits detected / not detected** (probability ≥ 0.5)
    - the model's probability and a **risk level** (Low < 40% ≤ Medium < 70% ≤ High)
    - the classic **Q-CHAT-10 score** (0–10) and whether it is above the referral cut-off (> 3)
@@ -33,10 +47,12 @@ A trained model is already in `models/`, so `python app.py` works straight away.
 
 ## Machine learning
 
-`aceasd/train.py` compares Logistic Regression, Random Forest, Gradient Boosting,
-SVM (RBF) and K-Nearest Neighbours. It uses a stratified 80/20 split and picks the model with
-the best 5-fold cross-validated F1. That model is then retrained on all the data and saved to
-`models/aceasd_model.joblib`. Accuracy, sensitivity, specificity and ROC-AUC for every model,
+The deployed model is a **Random Forest** (300 trees, `min_samples_leaf=2`). For comparison,
+`aceasd/train.py` also evaluates Logistic Regression, Gradient Boosting, SVM (RBF) and
+K-Nearest Neighbours on the same stratified 80/20 split with 5-fold cross-validation. The
+Random Forest is then retrained on all the data and saved, together with its feature
+importances, to `models/aceasd_model.joblib`. To deploy a different model, use
+`python -m aceasd.train --model "Logistic Regression"`, or `--model best` to pick the highest CV F1. Accuracy, sensitivity, specificity and ROC-AUC for every model,
 plus the plain Q-CHAT-10 cut-off rule as a baseline, are written to `models/metrics.json`
 and shown on the **About & model** page.
 
