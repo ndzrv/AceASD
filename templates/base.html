@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AceASD{% endblock %} · Early ASD Screening</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="logo">A</span> AceASD</a>
+    <nav>
+      <a href="{{ url_for('index') }}">Screening</a>
+      <a href="{{ url_for('about') }}">About &amp; model</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <p><strong>Important:</strong> AceASD is a screening aid for parents, not a diagnostic
+      tool. It does not replace assessment by a paediatrician, developmental specialist or
+      other qualified medical professional. If you have any concerns about your child's
+      development, please speak to a healthcare professional.</p>
+  </footer>
+</body>
+</html>

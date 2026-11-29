@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Result{% endblock %}
+{% block content %}
+<section class="card result {{ 'positive' if r.asd_traits else 'negative' }}">
+  <p class="eyebrow">Screening result</p>
+  {% if r.asd_traits %}
+    <h1>Early signs of ASD traits detected</h1>
+    <p>Your answers show a pattern that is often seen in children with autism spectrum
+      disorder. <strong>This is not a diagnosis</strong> — many children with these signs
+      do not have autism — but we recommend arranging a developmental assessment.</p>
+  {% else %}
+    <h1>No significant ASD traits detected</h1>
+    <p>Your answers do not show the pattern usually linked to autism at this time. Keep
+      watching your child's development, and repeat the screening in a few months or if
+      anything changes. Trust your instincts: if you are worried, talk to a professional.</p>
+  {% endif %}
+
+  <div class="stats">
+    <div class="stat">
+      <span class="label">ML risk level</span>
+      <span class="value risk-{{ r.risk_level|lower }}">{{ r.risk_level }}</span>
+    </div>
+    <div class="stat">
+      <span class="label">Model probability</span>
+      <span class="value">{{ '%.0f'|format(r.probability * 100) }}%</span>
+    </div>
+    <div class="stat">
+      <span class="label">Q-CHAT-10 score</span>
+      <span class="value">{{ r.qchat_score }}<small>/10</small></span>
+      <span class="sub">{{ 'Above' if r.qchat_flag else 'Not above' }} referral cut-off (&gt;3)</span>
+    </div>
+  </div>
+
+  <div class="meter" aria-hidden="true">
+    <div class="fill" style="width: {{ '%.0f'|format(r.probability * 100) }}%"></div>
+  </div>
+
+  {% if r.flagged_items %}
+  <h2>Areas to discuss with a professional</h2>
+  <ul class="chips">
+    {% for item in r.flagged_items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2>Next steps</h2>
+  <ul class="steps">
+    {% if r.asd_traits or r.qchat_flag %}
+    <li>Book an appointment with your paediatrician or family doctor and mention this screening.</li>
+    <li>Ask for a referral to a developmental specialist or multidisciplinary assessment team.</li>
+    <li>Early support helps — you don't need a diagnosis to start speech or play-based activities.</li>
+    {% else %}
+    <li>Continue routine developmental check-ups.</li>
+    <li>Re-screen every few months until age 3, or sooner if you notice changes.</li>
+    {% endif %}
+    <li>Write down examples of behaviours you notice to share with professionals.</li>
+  </ul>
+
+  <p class="small">Prediction by <strong>{{ r.model_name }}</strong> trained on Q-CHAT-10
+    item scores plus age, sex, jaundice and family history. See
+    <a href="{{ url_for('about') }}">About &amp; model</a> for accuracy figures.</p>
+  <a class="btn secondary" href="{{ url_for('index') }}">Start a new screening</a>
+</section>
+{% endblock %}
