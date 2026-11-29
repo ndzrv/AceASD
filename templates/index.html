@@ -1,88 +1,324 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="hero">
-  <h1>Early signs screening for toddlers</h1>
-  <p>Answer 10 short questions from the <strong>Q-CHAT-10</strong> checklist about your
-    child's everyday behaviour. It takes about 3 minutes. Think about how your child
-    <em>usually</em> behaves.</p>
-  <p class="note">For children aged 12–36 months. This is not a diagnosis.</p>
-</section>
+<form method="post" action="{{ url_for('screen') }}" id="wizard" class="wizard" novalidate>
 
-{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
-
-<form method="post" action="{{ url_for('screen') }}" class="card" novalidate>
-  <h2>About your child</h2>
-  <div class="grid">
-    <label>Age (months)
-      <input type="number" name="age_months" min="12" max="36" required
-             value="{{ form.get('age_months', '') }}" placeholder="e.g. 24">
-    </label>
-    <label>Sex
-      <select name="sex" required>
-        <option value="m" {% if form.get('sex') == 'm' %}selected{% endif %}>Male</option>
-        <option value="f" {% if form.get('sex') == 'f' %}selected{% endif %}>Female</option>
-      </select>
-    </label>
-    <label>Was your child born with jaundice?
-      <select name="jaundice">
-        <option value="no">No</option>
-        <option value="yes" {% if form.get('jaundice') == 'yes' %}selected{% endif %}>Yes</option>
-      </select>
-    </label>
-    <label>Does an immediate family member have ASD?
-      <select name="family_asd">
-        <option value="no">No</option>
-        <option value="yes" {% if form.get('family_asd') == 'yes' %}selected{% endif %}>Yes</option>
-      </select>
-    </label>
+  <!-- Progress header (only shown during the profile + questions steps) -->
+  <div class="wiz-head" id="wizHead" hidden>
+    <button type="button" class="icon-btn" id="backBtn" aria-label="Previous step">←</button>
+    <div class="wiz-progress">
+      <div class="wiz-label"><span id="stepLabel">Step</span><span id="stepCount"></span></div>
+      <div class="track"><div class="track-fill" id="trackFill"></div></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
   </div>
 
-  <h2>Questionnaire</h2>
-  <div class="progress"><div class="bar" id="bar"></div></div>
-  <ol class="questions">
-    {% for q in questions %}
-    <li class="question">
-      <fieldset>
-        <legend><span class="qnum">{{ loop.index }}</span> {{ q.text }}</legend>
-        <div class="options">
-          {% for opt in q.options %}
-          <label class="option">
-            <input type="radio" name="{{ q.key }}" value="{{ loop.index0 }}" required
-                   {% if form.get(q.key) == loop.index0|string %}checked{% endif %}>
-            <span>{{ opt }}</span>
-          </label>
-          {% endfor %}
-        </div>
-      </fieldset>
-    </li>
-    {% endfor %}
-  </ol>
-  <button type="submit" class="btn">See screening result</button>
+  {% if error %}<div class="alert" role="alert">⚠️ {{ error }}</div>{% endif %}
+
+  <!-- STEP 0 · Welcome -->
+  <section class="step card hero-card" data-step="welcome" data-label="Welcome">
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit"><span>🧸</span><span>👋</span><span>💬</span><span>👀</span></div>
+      <div class="hero-face">🧒</div>
+    </div>
+    <h1>Notice the early signs, <span class="grad">sooner.</span></h1>
+    <p class="lead">AceASD guides you through the <strong>Q-CHAT-10</strong> checklist, 10 simple
+      questions about your toddler's everyday behaviour. A <strong>Random Forest</strong>
+      machine-learning model then looks at your answers for early signs of autism traits.</p>
+    <div class="features">
+      <div class="feature"><span>⏱️</span><b>About 3 minutes</b><small>One question at a time</small></div>
+      <div class="feature"><span>👶</span><b>12–36 months</b><small>Designed for toddlers</small></div>
+      <div class="feature"><span>🔒</span><b>Private</b><small>Nothing is stored</small></div>
+    </div>
+    <label class="consent">
+      <input type="checkbox" id="consent">
+      <span>I understand AceASD is a <strong>screening aid, not a medical diagnosis</strong>.</span>
+    </label>
+    <br>
+    <button type="button" class="btn big" data-next id="startBtn" disabled>Let's begin <span>→</span></button>
+  </section>
+
+  <!-- STEP 1 · Child profile -->
+  <section class="step card" data-step="profile" data-label="About your child">
+    <div class="step-icon">🧒</div>
+    <h2>Tell us about your child</h2>
+    <p class="muted">These details help the model. They are only used for this screening.</p>
+
+    <label class="field">
+      <span class="field-label">Child's first name or nickname <em>(optional)</em></span>
+      <input type="text" name="child_name" id="childName" maxlength="30" placeholder="e.g. Adam"
+             value="{{ form.get('child_name', '') }}" autocomplete="off">
+    </label>
+
+    <div class="field">
+      <span class="field-label">Age</span>
+      <div class="age-box">
+        <output id="ageOut" class="age-out">24 months</output>
+        <input type="range" name="age_months" id="age" min="12" max="36" step="1"
+               value="{{ form.get('age_months') or 24 }}" aria-label="Age in months">
+        <div class="age-scale"><span>12 m</span><span>24 m</span><span>36 m</span></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Sex</span>
+      <div class="choice-row">
+        <label class="pill-card"><input type="radio" name="sex" value="m"
+          {% if form.get('sex', 'm') == 'm' %}checked{% endif %}><span>👦 Boy</span></label>
+        <label class="pill-card"><input type="radio" name="sex" value="f"
+          {% if form.get('sex') == 'f' %}checked{% endif %}><span>👧 Girl</span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Was your child born with jaundice?</span>
+      <div class="choice-row">
+        <label class="pill-card"><input type="radio" name="jaundice" value="no"
+          {% if form.get('jaundice', 'no') == 'no' %}checked{% endif %}><span>No</span></label>
+        <label class="pill-card"><input type="radio" name="jaundice" value="yes"
+          {% if form.get('jaundice') == 'yes' %}checked{% endif %}><span>Yes</span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Does a parent or sibling have an autism diagnosis?</span>
+      <div class="choice-row">
+        <label class="pill-card"><input type="radio" name="family_asd" value="no"
+          {% if form.get('family_asd', 'no') == 'no' %}checked{% endif %}><span>No</span></label>
+        <label class="pill-card"><input type="radio" name="family_asd" value="yes"
+          {% if form.get('family_asd') == 'yes' %}checked{% endif %}><span>Yes</span></label>
+      </div>
+    </div>
+
+    <button type="button" class="btn big" data-next>Start the questions <span>→</span></button>
+  </section>
+
+  <!-- STEPS 2–11 · Questions -->
+  {% for q in questions %}
+  <section class="step card question" data-step="{{ q.key }}" data-label="Question {{ loop.index }} of 10">
+    <div class="q-top">
+      <div class="q-illus" aria-hidden="true">{{ icons[q.key] }}</div>
+      <span class="chip">{{ q.hint }}</span>
+    </div>
+    <fieldset>
+      <legend class="q-text" data-template="{{ q.text }}">{{ q.text }}</legend>
+      <details class="tip">
+        <summary>💡 What should I look for?</summary>
+        <p>{{ tips[q.key] }}</p>
+      </details>
+      <div class="answers">
+        {% for opt in q.options %}{% set oi = loop.index0 %}
+        <label class="answer" style="--i: {{ loop.index0 }}">
+          <input type="radio" name="{{ q.key }}" value="{{ loop.index0 }}"
+                 {% if form.get(q.key) == loop.index0|string %}checked{% endif %}>
+          <span class="answer-body">
+            <kbd>{{ loop.index }}</kbd>
+            <span class="answer-text">{{ opt }}</span>
+            <span class="level" aria-hidden="true">
+              {% for n in range(5) %}<i class="{{ 'on' if n < 5 - oi }}"></i>{% endfor %}
+            </span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="hint-keys">Tip: press <kbd>1</kbd>–<kbd>5</kbd> to answer, <kbd>←</kbd> to go back.</p>
+  </section>
+  {% endfor %}
+
+  <!-- STEP 12 · Review -->
+  <section class="step card" data-step="review" data-label="Review">
+    <div class="step-icon">📋</div>
+    <h2>Check your answers</h2>
+    <p class="muted">Tap any card to change an answer.</p>
+    <div class="review-grid" id="reviewGrid"></div>
+    <button type="submit" class="btn big glow">🔍 Analyse with AceASD</button>
+  </section>
+
+  <noscript>
+    <button type="submit" class="btn big">See screening result</button>
+  </noscript>
 </form>
 
+<!-- Analysing overlay -->
+<div class="analysing" id="analysing" hidden>
+  <div class="analysing-box">
+    <div class="forest" aria-hidden="true">
+      <span>🌳</span><span>🌲</span><span>🌳</span><span>🌲</span><span>🌳</span>
+    </div>
+    <h3>Analysing answers…</h3>
+    <ul class="analysing-steps">
+      <li>Scoring Q-CHAT-10 answers</li>
+      <li>Asking 300 decision trees in the Random Forest</li>
+      <li>Preparing your results</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-  // Progress bar + client-side check before submit (server validates too).
-  const form = document.querySelector('form');
-  const keys = {{ questions | map(attribute='key') | list | tojson }};
-  const bar = document.getElementById('bar');
-  function update() {
-    const done = keys.filter(k => form.querySelector(`input[name="${k}"]:checked`)).length;
-    bar.style.width = (done / keys.length * 100) + '%';
+(() => {
+  const form = document.getElementById('wizard');
+  const steps = [...form.querySelectorAll('.step')];
+  const qKeys = {{ questions | map(attribute='key') | list | tojson }};
+  const options = {{ questions | map(attribute='options') | list | tojson }};
+  const hints = {{ questions | map(attribute='hint') | list | tojson }};
+  const icons = {{ icons | tojson }};
+  const head = document.getElementById('wizHead');
+  const fill = document.getElementById('trackFill');
+  const dotsEl = document.getElementById('dots');
+  const label = document.getElementById('stepLabel');
+  const count = document.getElementById('stepCount');
+  let current = 0;
+
+  // Dots: one per question.
+  qKeys.forEach((k, i) => {
+    const d = document.createElement('button');
+    d.type = 'button'; d.title = 'Question ' + (i + 1);
+    d.addEventListener('click', () => go(steps.findIndex(s => s.dataset.step === k)));
+    dotsEl.appendChild(d);
+  });
+
+  function answered(k) { return form.querySelector(`input[name="${k}"]:checked`); }
+
+  function refreshDots() {
+    [...dotsEl.children].forEach((d, i) => {
+      d.classList.toggle('done', !!answered(qKeys[i]));
+      d.classList.toggle('current', steps[current].dataset.step === qKeys[i]);
+    });
+    const done = qKeys.filter(answered).length;
+    fill.style.width = (done / qKeys.length * 100) + '%';
+    count.textContent = `${done}/10 answered`;
   }
-  form.addEventListener('change', update);
-  update();
-  form.addEventListener('submit', e => {
-    const missing = keys.find(k => !form.querySelector(`input[name="${k}"]:checked`));
-    const age = Number(form.age_months.value);
-    if (!age || age < 12 || age > 36) {
-      e.preventDefault(); form.age_months.focus();
-      alert('Please enter an age between 12 and 36 months.');
-    } else if (missing) {
-      e.preventDefault();
-      form.querySelector(`input[name="${missing}"]`).closest('.question')
-          .scrollIntoView({behavior: 'smooth', block: 'center'});
-      alert('Please answer question ' + missing.slice(1) + '.');
+
+  function go(i, dir) {
+    if (i < 0 || i >= steps.length || i === current) return;
+    dir = dir || (i > current ? 'fwd' : 'back');
+    steps[current].classList.remove('active', 'fwd', 'back');
+    current = i;
+    const s = steps[current];
+    s.classList.add('active', dir);
+    head.hidden = current === 0;
+    label.textContent = s.dataset.label;
+    if (s.dataset.step === 'review') buildReview();
+    refreshDots();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    const focusable = s.dataset.step === 'review' ? s.querySelector('button[type=submit]')
+                    : s.querySelector('input:checked, input, button');
+    if (focusable && current > 0) focusable.focus({preventScroll: true, focusVisible: false});
+  }
+
+  // Personalise questions with the child's name.
+  const nameInput = document.getElementById('childName');
+  function personalise() {
+    const n = nameInput.value.trim();
+    form.querySelectorAll('.q-text').forEach(el => {
+      let t = el.dataset.template;
+      if (n) {
+        t = t.replace(/your child's/g, n + "'s").replace(/your child/g, n)
+             .replace(/his\/her/g, 'their').replace(/s\/he wants/g, 'they want')
+             .replace(/s\/he/g, 'they');
+      }
+      el.textContent = t;
+    });
+  }
+  nameInput.addEventListener('input', personalise);
+
+  // Age slider.
+  const age = document.getElementById('age'), ageOut = document.getElementById('ageOut');
+  function showAge() {
+    const m = +age.value, y = Math.floor(m / 12), r = m % 12;
+    ageOut.innerHTML = `<b>${m}</b> months <small>(${y} yr${y > 1 ? 's' : ''}${r ? ' ' + r + ' m' : ''})</small>`;
+    age.style.setProperty('--pct', ((m - 12) / 24 * 100) + '%');
+  }
+  age.addEventListener('input', showAge);
+
+  // Consent gate.
+  const consent = document.getElementById('consent'), startBtn = document.getElementById('startBtn');
+  consent.addEventListener('change', () => startBtn.disabled = !consent.checked);
+
+  form.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => go(current + 1)));
+  document.getElementById('backBtn').addEventListener('click', () => go(current - 1));
+
+  // Answer: little pop, then auto-advance.
+  let advanceTimer;
+  form.addEventListener('change', e => {
+    const t = e.target;
+    if (qKeys.includes(t.name)) {
+      t.closest('.answer').classList.add('pop');
+      setTimeout(() => t.closest('.answer').classList.remove('pop'), 400);
+      clearTimeout(advanceTimer);
+      // If the parent came from Review, return there; otherwise go to the next step.
+      const target = form.dataset.returnToReview ? steps.length - 1 : current + 1;
+      delete form.dataset.returnToReview;
+      advanceTimer = setTimeout(() => go(target, 'fwd'), 420);
+    }
+    refreshDots();
+  });
+
+  // Keyboard shortcuts.
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input[type=text]')) return;
+    const s = steps[current];
+    if (s.classList.contains('question') && /^[1-5]$/.test(e.key)) {
+      const r = s.querySelectorAll('input[type=radio]')[+e.key - 1];
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); }
+    } else if (e.key === 'ArrowLeft' && current > 1) {
+      go(current - 1);
+    } else if (e.key === 'ArrowRight' && s.classList.contains('question') && answered(s.dataset.step)) {
+      go(current + 1);
     }
   });
+
+  function buildReview() {
+    const grid = document.getElementById('reviewGrid');
+    grid.innerHTML = '';
+    qKeys.forEach((k, i) => {
+      const a = answered(k);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'review-card' + (a ? '' : ' missing');
+      card.style.setProperty('--d', (i * 40) + 'ms');
+      card.innerHTML = `<span class="r-icon">${icons[k]}</span>
+        <span class="r-q">Q${i + 1} · ${hints[i]}</span>
+        <span class="r-a">${a ? options[i][+a.value] : 'Not answered yet'}</span>`;
+      card.addEventListener('click', () => {
+        form.dataset.returnToReview = '1';
+        go(steps.findIndex(s => s.dataset.step === k), 'back');
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  // Submit: validate, show the analysing animation, then post.
+  form.addEventListener('submit', e => {
+    const missing = qKeys.find(k => !answered(k));
+    if (missing) {
+      e.preventDefault();
+      go(steps.findIndex(s => s.dataset.step === missing), 'back');
+      steps[current].classList.add('shake');
+      setTimeout(() => steps[current].classList.remove('shake'), 500);
+      return;
+    }
+    e.preventDefault();
+    const ov = document.getElementById('analysing');
+    ov.hidden = false;
+    const items = ov.querySelectorAll('li');
+    items.forEach((li, i) => setTimeout(() => li.classList.add('done'), 450 + i * 550));
+    setTimeout(() => form.submit(), 2100);
+  });
+
+  // Init.
+  showAge(); personalise();
+  const startAt = {{ 1 if error else 0 }};
+  if (startAt) { consent.checked = true; startBtn.disabled = false; }
+  steps.forEach(s => s.classList.remove('active'));
+  current = -1;
+  steps[startAt].classList.add('active');
+  current = startAt;
+  head.hidden = current === 0;
+  label.textContent = steps[current].dataset.label;
+  refreshDots();
+})();
 </script>
 {% endblock %}

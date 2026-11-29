@@ -11,7 +11,7 @@ import os
 from flask import Flask, jsonify, render_template, request
 
 from aceasd.predict import predict
-from aceasd.questions import QUESTION_KEYS, QUESTIONS
+from aceasd.questions import ICONS, QUESTION_KEYS, QUESTIONS, TIPS
 from aceasd.train import METRICS_PATH
 
 app = Flask(__name__)
@@ -48,7 +48,8 @@ def _parse(form) -> dict:
 
 @app.get("/")
 def index():
-    return render_template("index.html", questions=QUESTIONS, error=None, form={})
+    return render_template("index.html", questions=QUESTIONS, icons=ICONS, tips=TIPS,
+                           error=None, form={})
 
 
 @app.post("/screen")
@@ -56,10 +57,11 @@ def screen():
     try:
         args = _parse(request.form)
     except ValueError as exc:
-        return render_template("index.html", questions=QUESTIONS, error=str(exc),
-                               form=request.form), 400
+        return render_template("index.html", questions=QUESTIONS, icons=ICONS, tips=TIPS,
+                               error=str(exc), form=request.form), 400
     result = predict(**args)
-    return render_template("result.html", r=result)
+    child_name = request.form.get("child_name", "").strip()[:30]
+    return render_template("result.html", r=result, icons=ICONS, child_name=child_name)
 
 
 @app.post("/api/screen")
@@ -79,6 +81,7 @@ def api_screen():
         "qchat10_score": r.qchat_score,
         "qchat10_referral_suggested": r.qchat_flag,
         "flagged_areas": r.flagged_items,
+        "factors": r.factors,
         "model": r.model_name,
         "disclaimer": "AceASD is a screening aid only and does not provide a diagnosis. "
                       "Please consult a qualified healthcare professional.",
@@ -88,7 +91,14 @@ def api_screen():
 @app.get("/about")
 def about():
     metrics = json.loads(METRICS_PATH.read_text()) if METRICS_PATH.exists() else None
-    return render_template("about.html", m=metrics, keys=QUESTION_KEYS)
+    labels = {q.key: f"{ICONS[q.key]} {q.hint}" for q in QUESTIONS}
+    labels.update({"Age_Mons": "🎂 Age (months)", "Sex": "🚻 Sex",
+                   "Jaundice": "🟡 Jaundice at birth", "Family_mem_with_ASD": "👪 Family history"})
+    importances = sorted((metrics or {}).get("feature_importances", {}).items(),
+                         key=lambda kv: kv[1], reverse=True)
+    top = importances[0][1] if importances else 1
+    return render_template("about.html", m=metrics, labels=labels,
+                           importances=importances, top=top)
 
 
 if __name__ == "__main__":

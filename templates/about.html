@@ -2,6 +2,7 @@
 {% block title %}About{% endblock %}
 {% block content %}
 <section class="card">
+  <div class="step-icon">🧩</div>
   <h1>About AceASD</h1>
   <p>AceASD helps parents notice early signs of autism spectrum disorder (ASD) in toddlers
     aged 12–36 months using the 10-item <strong>Quantitative Checklist for Autism in
@@ -13,8 +14,9 @@
       (questions 1–9: “Sometimes / Rarely / Never”-type answers score 1; question 10 is
       reversed).</li>
     <li>The 10 item scores, plus age, sex, neonatal jaundice and family history of ASD, are
-      passed to a machine-learning classifier which estimates the probability of ASD
-      traits.</li>
+      passed to a <strong>Random Forest</strong>: 300 decision trees that each vote on
+      whether the answers look like ASD traits. The share of votes becomes the
+      likelihood shown on the result page.</li>
     <li>The traditional Q-CHAT-10 total and its referral cut-off (&gt;3) are shown alongside
       for transparency.</li>
   </ol>
@@ -29,7 +31,7 @@
 
 {% if m %}
 <section class="card">
-  <h2>Current model</h2>
+  <h2>🌳 Current model</h2>
   <p><strong>{{ m.selected_model }}</strong>, trained {{ m.trained_at }} on
     {{ m.n_samples }} records from the {{ m.data_source }}.</p>
   {% if 'synthetic' in m.data_source %}
@@ -54,8 +56,26 @@
     </tbody>
   </table>
   </div>
-  <p class="small">Test metrics are on a held-out 20% split; model selected by 5-fold
-    cross-validated F1 on the training split.</p>
+  <p class="small">The highlighted row is the deployed model. The other models are trained
+    on the same data for comparison. Test metrics are on a held-out 20% split, and CV F1 is
+    5-fold cross-validated on the training split.</p>
 </section>
+
+{% if importances %}
+<section class="card">
+  <h2>🔎 What the Random Forest pays most attention to</h2>
+  <p class="small">Feature importance: how much each input helps the trees separate the
+    two groups. Longer bars mean more influence.</p>
+  <ul class="factors">
+    {% for key, val in importances %}
+    <li style="--d: {{ loop.index0 * 60 }}ms">
+      <span class="f-label">{{ labels.get(key, key) }}</span>
+      <span class="f-bar"><span style="--w: {{ (val / top * 100)|round|int }}%"></span></span>
+      <span class="f-val">{{ '%.1f'|format(val * 100) }}%</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}

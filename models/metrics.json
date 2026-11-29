@@ -1,9 +1,25 @@
 {
-  "trained_at": "2026-11-29T09:45:11+00:00",
+  "trained_at": "2026-11-29T10:26:32+00:00",
   "data_source": "synthetic dataset (no real CSV found)",
   "n_samples": 2000,
   "asd_rate": 0.3195,
-  "selected_model": "Logistic Regression",
+  "selected_model": "Random Forest",
+  "feature_importances": {
+    "A1": 0.1724,
+    "A2": 0.1269,
+    "A3": 0.1003,
+    "A4": 0.1418,
+    "A5": 0.0819,
+    "A6": 0.147,
+    "A7": 0.0233,
+    "A8": 0.0211,
+    "A9": 0.1099,
+    "A10": 0.0126,
+    "Age_Mons": 0.0332,
+    "Sex": 0.0145,
+    "Jaundice": 0.0074,
+    "Family_mem_with_ASD": 0.0077
+  },
   "models": {
     "Logistic Regression": {
       "cv_f1_mean": 0.9219,
