@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Early signs screening for toddlers</h1>
+  <p>Answer 10 short questions from the <strong>Q-CHAT-10</strong> checklist about your
+    child's everyday behaviour. It takes about 3 minutes. Think about how your child
+    <em>usually</em> behaves.</p>
+  <p class="note">For children aged 12–36 months. This is not a diagnosis.</p>
+</section>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" action="{{ url_for('screen') }}" class="card" novalidate>
+  <h2>About your child</h2>
+  <div class="grid">
+    <label>Age (months)
+      <input type="number" name="age_months" min="12" max="36" required
+             value="{{ form.get('age_months', '') }}" placeholder="e.g. 24">
+    </label>
+    <label>Sex
+      <select name="sex" required>
+        <option value="m" {% if form.get('sex') == 'm' %}selected{% endif %}>Male</option>
+        <option value="f" {% if form.get('sex') == 'f' %}selected{% endif %}>Female</option>
+      </select>
+    </label>
+    <label>Was your child born with jaundice?
+      <select name="jaundice">
+        <option value="no">No</option>
+        <option value="yes" {% if form.get('jaundice') == 'yes' %}selected{% endif %}>Yes</option>
+      </select>
+    </label>
+    <label>Does an immediate family member have ASD?
+      <select name="family_asd">
+        <option value="no">No</option>
+        <option value="yes" {% if form.get('family_asd') == 'yes' %}selected{% endif %}>Yes</option>
+      </select>
+    </label>
+  </div>
+
+  <h2>Questionnaire</h2>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <ol class="questions">
+    {% for q in questions %}
+    <li class="question">
+      <fieldset>
+        <legend><span class="qnum">{{ loop.index }}</span> {{ q.text }}</legend>
+        <div class="options">
+          {% for opt in q.options %}
+          <label class="option">
+            <input type="radio" name="{{ q.key }}" value="{{ loop.index0 }}" required
+                   {% if form.get(q.key) == loop.index0|string %}checked{% endif %}>
+            <span>{{ opt }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </li>
+    {% endfor %}
+  </ol>
+  <button type="submit" class="btn">See screening result</button>
+</form>
+
+<script>
+  // Progress bar + client-side check before submit (server validates too).
+  const form = document.querySelector('form');
+  const keys = {{ questions | map(attribute='key') | list | tojson }};
+  const bar = document.getElementById('bar');
+  function update() {
+    const done = keys.filter(k => form.querySelector(`input[name="${k}"]:checked`)).length;
+    bar.style.width = (done / keys.length * 100) + '%';
+  }
+  form.addEventListener('change', update);
+  update();
+  form.addEventListener('submit', e => {
+    const missing = keys.find(k => !form.querySelector(`input[name="${k}"]:checked`));
+    const age = Number(form.age_months.value);
+    if (!age || age < 12 || age > 36) {
+      e.preventDefault(); form.age_months.focus();
+      alert('Please enter an age between 12 and 36 months.');
+    } else if (missing) {
+      e.preventDefault();
+      form.querySelector(`input[name="${missing}"]`).closest('.question')
+          .scrollIntoView({behavior: 'smooth', block: 'center'});
+      alert('Please answer question ' + missing.slice(1) + '.');
+    }
+  });
+</script>
+{% endblock %}
