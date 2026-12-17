@@ -34,7 +34,31 @@ and a **machine-learning classifier**.
    - the classic **Q-CHAT-10 score** (0–10) and whether it is above the referral cut-off (> 3)
    - the behaviour areas that were flagged, plus next steps
 
-## Quick start
+## Two ways to run it
+
+AceASD comes with **two front-ends** that share the same questions, scoring and Random Forest
+model (the `aceasd/` package), so they give identical results:
+
+| | Command | Best for |
+|---|---|---|
+| **Streamlit** (`streamlit_app.py`) | `streamlit run streamlit_app.py` | Free public hosting on Streamlit Community Cloud; pure Python |
+| **Flask** (`app.py`) | `python app.py` | Fully custom animated design, JSON API |
+
+### Streamlit
+
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py      # opens http://localhost:8501
+```
+
+On Windows, if `pip` or `streamlit` is not recognised, use `py -m pip install -r requirements.txt`
+and `py -m streamlit run streamlit_app.py`.
+
+**Free public link:** push the repo to GitHub, go to <https://share.streamlit.io>, click
+**Create app**, pick this repository, branch `main`, main file `streamlit_app.py`, then **Deploy**.
+You get a link like `https://aceasd.streamlit.app` that works on any phone.
+
+## Quick start (Flask)
 
 ```bash
 pip install -r requirements.txt
@@ -85,6 +109,8 @@ For a meaningful model, use data where the label comes from a clinical diagnosis
 ## Project layout
 
 ```
+streamlit_app.py      Streamlit web app
+.streamlit/config.toml  Streamlit theme
 app.py                Flask web app + JSON API
 aceasd/questions.py   Q-CHAT-10 questions, options and scoring rules
 aceasd/data.py        Real-dataset loader and synthetic data generator
