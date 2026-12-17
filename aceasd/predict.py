@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
+import warnings
 
 import joblib
 import pandas as pd
+from sklearn.exceptions import InconsistentVersionWarning
 
 from .questions import QUESTIONS, REFERRAL_THRESHOLD, qchat_total, score_answers
 from .train import MODEL_PATH, train
@@ -28,8 +30,16 @@ class ScreeningResult:
 
 @lru_cache(maxsize=1)
 def load_model():
-    if not MODEL_PATH.exists():
-        train(verbose=False)
+    """Load the saved model, (re)training it if it is missing or was saved by an
+    incompatible scikit-learn version (e.g. on a fresh cloud host)."""
+    if MODEL_PATH.exists():
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", InconsistentVersionWarning)
+                return joblib.load(MODEL_PATH)
+        except Exception:  # noqa: BLE001 - any load failure -> retrain
+            pass
+    train(verbose=False)
     return joblib.load(MODEL_PATH)
 
 
