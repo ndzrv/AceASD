@@ -29,6 +29,10 @@
         <p>{{ child_name ~ "'s" if child_name else "Your child's" }} answers do not show the pattern usually linked
           to autism right now. Keep enjoying and watching their development, and screen
           again in a few months. Trust your instincts: if you're worried, talk to a professional.</p>
+        {% if r.qchat_flag %}
+        <p><strong>Please note:</strong> the Q-CHAT-10 score is above the referral cut-off, so
+          this result is borderline. We still recommend discussing it with your doctor.</p>
+        {% endif %}
       {% endif %}
     </div>
   </div>
@@ -51,8 +55,8 @@
     <div class="card">
       <h2>🌳 What influenced the result</h2>
       {% if r.factors %}
-      <p class="small">Areas where your answers raised a flag, ranked by how much the Random
-        Forest relies on them.</p>
+      <p class="small">Areas where your answers raised a flag, ranked by how much the
+        model relies on them.</p>
       <ul class="factors">
         {% for f in r.factors %}
         <li style="--d: {{ loop.index0 * 90 }}ms">

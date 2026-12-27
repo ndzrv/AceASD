@@ -47,4 +47,4 @@ def test_about_page():
     at.sidebar.radio[0].set_value("🧩 About & model")
     at = at.run()
     assert not at.exception
-    assert any("Random Forest" in m.value for m in at.markdown)
+    assert any("SVM" in m.value for m in at.markdown)

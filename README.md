@@ -19,7 +19,7 @@ and a **machine-learning classifier**.
 - **Review screen**: all answers as cards; tap one to change it.
 - **"Analysing" animation**, then an **animated result page** with a likelihood gauge,
   the Q-CHAT-10 score bar with the cut-off marker, "what influenced the result"
-  (flagged areas ranked by Random Forest feature importance), next steps, and Print / save as PDF.
+  (flagged areas ranked by the model's permutation importance), next steps, and Print / save as PDF.
 - Works on phones, supports dark mode, and respects the "reduce motion" setting.
 
 ## How it works
@@ -28,7 +28,7 @@ and a **machine-learning classifier**.
    background details: age in months, sex, jaundice at birth, and family history of ASD.
 2. Each answer is turned into a 0/1 item score using the official Q-CHAT-10 rules.
    For A1–A9, the last three options score 1. A10 ("stares at nothing") is reverse-scored.
-3. The 14 features go to the trained **Random Forest** (300 trees), which returns:
+3. The 14 features are scaled and go to the trained **Support Vector Machine (SVM)**, which returns:
    - **ASD traits detected / not detected** (probability ≥ 0.5)
    - the model's probability and a **risk level** (Low < 40% ≤ Medium < 70% ≤ High)
    - the classic **Q-CHAT-10 score** (0–10) and whether it is above the referral cut-off (> 3)
@@ -36,7 +36,7 @@ and a **machine-learning classifier**.
 
 ## Two ways to run it
 
-AceASD comes with **two front-ends** that share the same questions, scoring and Random Forest
+AceASD comes with **two front-ends** that share the same questions, scoring and SVM
 model (the `aceasd/` package), so they give identical results:
 
 | | Command | Best for |
@@ -71,31 +71,32 @@ A trained model is already in `models/`, so `python app.py` works straight away.
 
 ## Machine learning
 
-The deployed model is a **Random Forest** (300 trees, `min_samples_leaf=2`). For comparison,
-`aceasd/train.py` also evaluates Logistic Regression, Gradient Boosting, SVM (RBF) and
-K-Nearest Neighbours on the same stratified 80/20 split with 5-fold cross-validation. The
-Random Forest is then retrained on all the data and saved, together with its feature
-importances, to `models/aceasd_model.joblib`. To deploy a different model, use
-`python -m aceasd.train --model "Logistic Regression"`, or `--model best` to pick the highest CV F1. Accuracy, sensitivity, specificity and ROC-AUC for every model,
-plus the plain Q-CHAT-10 cut-off rule as a baseline, are written to `models/metrics.json`
-and shown on the **About & model** page.
+The training setup mirrors the Altair AI Studio experiment in the project report:
 
-### Training data — please read
+| Model | Settings |
+|---|---|
+| Random Forest | 100 trees, maximal depth 10, entropy criterion (closest to AI Studio's gain_ratio) |
+| **SVM (deployed)** | Z-transformation scaling, RBF (radial) kernel, gamma 0.1, C 1.0 |
+| k-NN | Z-transformation scaling, k = 5, Euclidean distance |
 
-The model in this repo was trained on a **synthetic dataset**
-(`aceasd/data.py::generate_synthetic`). It is there so the system runs end to end. It is
-**not** clinical evidence. To train on real data, use the public *Autism Screening Data for
-Toddlers* dataset (Thabtah, 2018, on Kaggle). It has columns `A1..A10, Age_Mons, Sex,
-Jaundice, Family_mem_with_ASD, Class/ASD Traits`.
+All three are evaluated with **10-fold stratified cross-validation** (seed 1992), with a
+stratified 70/30 split as a supporting check, and compared with the Q-CHAT-10 cut-off rule.
+SVM had the highest accuracy, recall, F1 and AUC in both AI Studio and Python, so it is
+refitted on all 1,054 records and saved to `models/aceasd_model.joblib`. Results are written
+to `models/metrics.json` and shown on the **About & model** page.
 
 ```bash
-cp "Toddler Autism dataset July 2018.csv" data/toddler_asd.csv
-python -m aceasd.train
+python -m aceasd.train                          # retrain and deploy SVM
+python -m aceasd.train --model "Random Forest"  # deploy a different model
 ```
 
-Note: in that public dataset the label was produced from the Q-CHAT-10 score (> 3).
-Models trained on it will reach close to 100% accuracy simply by learning that rule.
-For a meaningful model, use data where the label comes from a clinical diagnosis.
+### Training data
+
+The model is trained on the public *Autism Screening Data for Toddlers* dataset (Thabtah,
+2018, Kaggle), stored at `data/toddler_asd.csv` (1,054 records). Note: in this dataset the
+label was produced from the Q-CHAT-10 score (> 3), so the rule itself scores 100% and the
+models learn that screening rule from the data. If the CSV is missing, a synthetic
+demonstration dataset is generated instead (`aceasd/data.py::generate_synthetic`).
 
 ## JSON API
 

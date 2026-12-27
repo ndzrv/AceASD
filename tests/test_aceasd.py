@@ -28,8 +28,19 @@ def test_predictions_are_sensible():
     assert not low.asd_traits and low.risk_level == "Low"
     assert high.asd_traits and high.risk_level == "High"
     assert high.qchat_flag and high.qchat_score == 10
-    assert high.model_name == "Random Forest"
+    assert high.model_name == "SVM"
     assert len(high.factors) == 10 and high.factors[0]["weight"] == 1.0
+
+
+def test_borderline_note(client):
+    # Score 4 (above the cut-off) with a pattern the SVM rates as low likelihood.
+    answers = {f"A{i}": (4 if i <= 4 else 0) for i in range(1, 10)}
+    answers["A10"] = 4
+    r = predict(answers, 24, True, False, False)
+    assert r.qchat_flag and not r.asd_traits
+    data = {**{k: str(v) for k, v in answers.items()}, "age_months": "24", "sex": "m"}
+    resp = client.post("/screen", data=data)
+    assert b"this result is borderline" in resp.data
 
 
 def test_age_out_of_range():

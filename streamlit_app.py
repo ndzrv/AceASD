@@ -3,7 +3,7 @@
 Run locally:   streamlit run streamlit_app.py
 Deploy free:   share.streamlit.io -> pick this repo -> main file: streamlit_app.py
 
-Uses the same questions, scoring and Random Forest model as the Flask app
+Uses the same questions, scoring and SVM model as the Flask app
 (see the ``aceasd`` package), so both versions give identical results.
 """
 
@@ -198,7 +198,7 @@ def page_welcome() -> None:
         <div class="hero-face">🧒</div></div>
       <h1 style="margin:0">Notice the early signs, <span class="grad">sooner.</span></h1>
       <p style="font-size:1.05rem">AceASD guides you through the <b>Q-CHAT-10</b> checklist: 10 simple
-      questions about your toddler's everyday behaviour. A <b>Random Forest</b> machine-learning model
+      questions about your toddler's everyday behaviour. A <b>Support Vector Machine (SVM)</b> machine-learning model
       then looks at your answers for early signs of autism traits.</p>
       <div class="features">
         <div class="feature"><span>⏱️</span><b>About 3 minutes</b><br><small>One question at a time</small></div>
@@ -278,7 +278,7 @@ def page_review() -> None:
         with st.status("Analysing answers…", expanded=True) as status:
             st.write("🧮 Scoring Q-CHAT-10 answers")
             time.sleep(0.5)
-            st.write("🌳 Asking 300 decision trees in the Random Forest")
+            st.write("🧠 Running the SVM model")
             st.session_state.result = predict(
                 answers=st.session_state.answers, age_months=st.session_state.p_age,
                 sex_male=st.session_state.p_sex == "Boy",
@@ -300,7 +300,7 @@ def result_report(r: ScreeningResult) -> str:
         f"Jaundice at birth: {st.session_state.p_jaundice} | Family history of ASD: {st.session_state.p_family}",
         "",
         f"Result: {'Early signs of autism traits detected' if r.asd_traits else 'No significant autism traits detected'}",
-        f"Random Forest likelihood: {r.probability:.0%} ({r.risk_level})",
+        f"{r.model_name} likelihood: {r.probability:.0%} ({r.risk_level})",
         f"Q-CHAT-10 score: {r.qchat_score}/10 ({'above' if r.qchat_flag else 'not above'} referral cut-off of 3)",
         "", "Answers:",
     ]
@@ -329,6 +329,9 @@ def page_result() -> None:
         body = (f"{whose} answers do not show the pattern usually linked to autism right now. Keep watching "
                 "their development and screen again in a few months. Trust your instincts: if you're "
                 "worried, talk to a professional.")
+        if r.qchat_flag:
+            body += ("<br><br><b>Please note:</b> the Q-CHAT-10 score is above the referral cut-off, so "
+                     "this result is borderline. We still recommend discussing it with your doctor.")
 
     st.markdown(f"""
     <div class="card" style="border-top:6px solid {color}">
@@ -368,7 +371,7 @@ def page_result() -> None:
         <small class="muted">A score above 3 usually means a referral for assessment is suggested.
         The marker shows the cut-off.</small></div>""", unsafe_allow_html=True)
     c2.markdown(f"""<div class="card"><h3 style="margin-top:0">🌳 What influenced the result</h3>
-        <small class="muted">Flagged areas, ranked by how much the Random Forest relies on them.</small>
+        <small class="muted">Flagged areas, ranked by how much the model relies on them.</small>
         {factors}</div>""", unsafe_allow_html=True)
 
     if r.asd_traits or r.qchat_flag:
@@ -400,8 +403,9 @@ def page_about() -> None:
 **How it works**
 1. Each answer becomes a 0/1 item score using the official Q-CHAT-10 rules. For questions 1–9,
    "Sometimes / Rarely / Never"-type answers score 1. Question 10 is reversed.
-2. The 10 item scores, plus age, sex, jaundice and family history, go to a **Random Forest**:
-   300 decision trees that each vote. The share of votes is the likelihood shown on the result.
+2. The 10 item scores, plus age, sex, jaundice and family history, are scaled and go to a
+   **Support Vector Machine (SVM)**. Its calibrated probability is the likelihood shown on the result.
+   SVM was chosen after comparing it with Random Forest and k-Nearest Neighbours (table below).
 3. The standard Q-CHAT-10 total and its referral cut-off (above 3) are shown alongside.
 
 **Limitations:** AceASD is not a diagnostic tool. Screening tools give false positives and false
@@ -415,20 +419,26 @@ negatives, and the model is only as good as its training data.
     if "synthetic" in m["data_source"]:
         st.warning("This model was trained on **synthetic demonstration data**. Retrain on a real, "
                    "validated dataset before relying on it.")
-    rows = [{"Model": ("🌳 " if n == m["selected_model"] else "") + n, "CV F1": v["cv_f1_mean"],
-             "Accuracy": v["test"]["accuracy"], "Sensitivity": v["test"]["recall_sensitivity"],
-             "Specificity": v["test"]["specificity"], "ROC AUC": v["test"]["roc_auc"]}
+    def pct(x):
+        return round(x * 100, 2)
+    rows = [{"Model": ("⭐ " if n == m["selected_model"] else "") + n,
+             "Accuracy (%)": pct(v["cv"]["accuracy"]["mean"]), "± SD": pct(v["cv"]["accuracy"]["std"]),
+             "Precision (%)": pct(v["cv"]["precision"]["mean"]), "Recall (%)": pct(v["cv"]["recall"]["mean"]),
+             "F1 (%)": pct(v["cv"]["f1"]["mean"]), "AUC": round(v["cv"]["roc_auc"]["mean"], 3)}
             for n, v in m["models"].items()]
     b = m["qchat_rule_baseline"]
-    rows.append({"Model": "Q-CHAT-10 rule (>3)", "CV F1": None, "Accuracy": b["accuracy"],
-                 "Sensitivity": b["recall_sensitivity"], "Specificity": b["specificity"], "ROC AUC": None})
+    rows.append({"Model": "Q-CHAT-10 rule (>3)", "Accuracy (%)": pct(b["accuracy"]), "± SD": None,
+                 "Precision (%)": pct(b["precision"]), "Recall (%)": pct(b["recall_sensitivity"]),
+                 "F1 (%)": pct(b["f1"]), "AUC": None})
     st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-    st.caption("🌳 marks the deployed model. Test metrics are on a held-out 20% split; CV F1 is 5-fold "
-               "cross-validated on the training split.")
+    st.caption("⭐ marks the deployed model. All models were evaluated with 10-fold stratified "
+               "cross-validation on the same data. In this public dataset the label was created with "
+               "the Q-CHAT-10 rule (score > 3), so the rule scores 100% by definition; the models "
+               "learn this screening rule from the data.")
 
     imp = m.get("feature_importances") or {}
     if imp:
-        st.subheader("🔎 What the Random Forest pays most attention to")
+        st.subheader(f"🔎 What the {m['selected_model']} pays most attention to")
         labels = {q.key: f"{ICONS[q.key]} {q.hint}" for q in QUESTIONS}
         labels.update({"Age_Mons": "🎂 Age", "Sex": "🚻 Sex", "Jaundice": "🟡 Jaundice",
                        "Family_mem_with_ASD": "👪 Family history"})

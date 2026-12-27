@@ -14,9 +14,10 @@
       (questions 1–9: “Sometimes / Rarely / Never”-type answers score 1; question 10 is
       reversed).</li>
     <li>The 10 item scores, plus age, sex, neonatal jaundice and family history of ASD, are
-      passed to a <strong>Random Forest</strong>: 300 decision trees that each vote on
-      whether the answers look like ASD traits. The share of votes becomes the
-      likelihood shown on the result page.</li>
+      scaled and passed to a <strong>Support Vector Machine (SVM)</strong>, which
+      separates children with and without ASD traits. Its calibrated probability becomes
+      the likelihood shown on the result page. SVM was chosen after comparing it with
+      Random Forest and k-Nearest Neighbours (see the table below).</li>
     <li>The traditional Q-CHAT-10 total and its referral cut-off (&gt;3) are shown alongside
       for transparency.</li>
   </ol>
@@ -40,32 +41,37 @@
   {% endif %}
   <div class="table-wrap">
   <table>
-    <thead><tr><th>Model</th><th>CV F1</th><th>Accuracy</th><th>Sensitivity</th>
-      <th>Specificity</th><th>ROC AUC</th></tr></thead>
+    <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th>
+      <th>F1</th><th>AUC</th></tr></thead>
     <tbody>
     {% for name, res in m.models.items() %}
       <tr class="{{ 'selected' if name == m.selected_model }}">
-        <td>{{ name }}</td><td>{{ res.cv_f1_mean }}</td><td>{{ res.test.accuracy }}</td>
-        <td>{{ res.test.recall_sensitivity }}</td><td>{{ res.test.specificity }}</td>
-        <td>{{ res.test.roc_auc }}</td></tr>
+        <td>{{ name }}</td>
+        <td>{{ '%.2f'|format(res.cv.accuracy.mean * 100) }}% ± {{ '%.2f'|format(res.cv.accuracy.std * 100) }}</td>
+        <td>{{ '%.2f'|format(res.cv.precision.mean * 100) }}%</td>
+        <td>{{ '%.2f'|format(res.cv.recall.mean * 100) }}%</td>
+        <td>{{ '%.2f'|format(res.cv.f1.mean * 100) }}%</td>
+        <td>{{ '%.3f'|format(res.cv.roc_auc.mean) }}</td></tr>
     {% endfor %}
-      <tr class="baseline"><td>Q-CHAT-10 rule (&gt;3)</td><td>–</td>
-        <td>{{ m.qchat_rule_baseline.accuracy }}</td>
-        <td>{{ m.qchat_rule_baseline.recall_sensitivity }}</td>
-        <td>{{ m.qchat_rule_baseline.specificity }}</td><td>–</td></tr>
+      <tr class="baseline"><td>Q-CHAT-10 rule (&gt;3)</td>
+        <td>{{ '%.2f'|format(m.qchat_rule_baseline.accuracy * 100) }}%</td>
+        <td>{{ '%.2f'|format(m.qchat_rule_baseline.precision * 100) }}%</td>
+        <td>{{ '%.2f'|format(m.qchat_rule_baseline.recall_sensitivity * 100) }}%</td>
+        <td>{{ '%.2f'|format(m.qchat_rule_baseline.f1 * 100) }}%</td><td>–</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small">The highlighted row is the deployed model. The other models are trained
-    on the same data for comparison. Test metrics are on a held-out 20% split, and CV F1 is
-    5-fold cross-validated on the training split.</p>
+  <p class="small">The highlighted row is the deployed model. All models were evaluated with
+    10-fold stratified cross-validation on the same data (average ± standard deviation).
+    In this public dataset the label was created with the Q-CHAT-10 rule (score &gt; 3), so the
+    rule scores 100% by definition; the models learn this screening rule from the data.</p>
 </section>
 
 {% if importances %}
 <section class="card">
-  <h2>🔎 What the Random Forest pays most attention to</h2>
-  <p class="small">Feature importance: how much each input helps the trees separate the
-    two groups. Longer bars mean more influence.</p>
+  <h2>🔎 What the {{ m.selected_model }} pays most attention to</h2>
+  <p class="small">{{ 'Feature importance' if m.selected_model == 'Random Forest' else 'Permutation importance' }}:
+    how much the model's accuracy depends on each input. Longer bars mean more influence.</p>
   <ul class="factors">
     {% for key, val in importances %}
     <li style="--d: {{ loop.index0 * 60 }}ms">
