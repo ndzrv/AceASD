@@ -71,19 +71,21 @@ A trained model is already in `models/`, so `python app.py` works straight away.
 
 ## Machine learning
 
-The training setup mirrors the Altair AI Studio experiment in the project report:
+The training setup mirrors the Altair AI Studio experiment in the project report. The
+hyperparameters were tuned in AI Studio with a grid search (10-fold stratified cross-validation
+on the 70% training set) and are re-implemented here:
 
-| Model | Settings |
+| Model | Tuned settings |
 |---|---|
-| Random Forest | 100 trees, maximal depth 10, entropy criterion (closest to AI Studio's gain_ratio) |
-| **SVM (deployed)** | Z-transformation scaling, RBF (radial) kernel, gamma 0.1, C 1.0 |
-| k-NN | Z-transformation scaling, k = 5, Euclidean distance |
+| Random Forest | 100 trees, maximal depth 10, gini index |
+| **SVM (deployed)** | Z-transformation scaling, RBF (radial) kernel, **C = 100, gamma = 0.01** |
+| k-NN | Z-transformation scaling, k = 11, Euclidean distance |
 
-All three are evaluated with **10-fold stratified cross-validation** (seed 1992), with a
-stratified 70/30 split as a supporting check, and compared with the Q-CHAT-10 cut-off rule.
-SVM had the highest accuracy, recall, F1 and AUC in both AI Studio and Python, so it is
-refitted on all 1,054 records and saved to `models/aceasd_model.joblib`. Results are written
-to `models/metrics.json` and shown on the **About & model** page.
+All three are evaluated with **10-fold stratified cross-validation** (seed 1992) and a stratified
+70/30 split, and compared with the Q-CHAT-10 cut-off rule. The tuned SVM had the best results
+(100% accuracy, precision, recall, F1 and AUC in both AI Studio and Python), so it is refitted on
+all 1,054 records and saved to `models/aceasd_model.joblib`. Results are written to
+`models/metrics.json` and shown on the **About & model** page.
 
 ```bash
 python -m aceasd.train                          # retrain and deploy SVM

@@ -32,13 +32,27 @@ def test_predictions_are_sensible():
     assert len(high.factors) == 10 and high.factors[0]["weight"] == 1.0
 
 
-def test_borderline_note(client):
-    # Score 4 (above the cut-off) with a pattern the SVM rates as low likelihood.
-    answers = {f"A{i}": (4 if i <= 4 else 0) for i in range(1, 10)}
-    answers["A10"] = 4
-    r = predict(answers, 24, True, False, False)
-    assert r.qchat_flag and not r.asd_traits
-    data = {**{k: str(v) for k, v in answers.items()}, "age_months": "24", "sex": "m"}
+def test_model_agrees_with_cutoff_at_borderline():
+    # Score 3 (not flagged) and score 4 (flagged) should match the Q-CHAT-10 rule.
+    three = {f"A{i}": (4 if i <= 3 else 0) for i in range(1, 10)}
+    three["A10"] = 4
+    four = {**three, "A4": 4}
+    assert not predict(three, 24, True, False, False).asd_traits
+    assert predict(four, 24, True, False, False).asd_traits
+
+
+def test_borderline_note(client, monkeypatch):
+    # Safety net: if the model ever disagrees with an above-cut-off score, the page says so.
+    import app as app_module
+    real = app_module.predict
+
+    def disagreeing(*args, **kwargs):
+        r = real(*args, **kwargs)
+        r.asd_traits, r.probability, r.risk_level = False, 0.2, "Low"
+        return r
+
+    monkeypatch.setattr(app_module, "predict", disagreeing)
+    data = {**{k: str(v) for k, v in ATYPICAL.items()}, "age_months": "24", "sex": "m"}
     resp = client.post("/screen", data=data)
     assert b"this result is borderline" in resp.data
 

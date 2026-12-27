@@ -52,22 +52,23 @@ DEFAULT_MODEL = "SVM"
 
 
 def candidate_models(seed: int = SEED) -> dict:
-    """The three models compared in the report, with the AI Studio settings."""
+    """The three models compared in the report, with the tuned AI Studio settings."""
     return {
-        # AI Studio: 100 trees, maximal depth 10, criterion gain_ratio.
-        # scikit-learn has no gain_ratio; "entropy" (information gain) is the closest.
+        # Tuned in AI Studio (grid search, 10-fold CV on the 70% training set):
+        # 100 trees, maximal depth 10, criterion gini_index.
         "Random Forest": RandomForestClassifier(
-            n_estimators=100, max_depth=10, criterion="entropy", random_state=seed),
-        # AI Studio: Normalize (Z-transformation) + SVM, radial kernel, gamma 0.1, C 1.0.
+            n_estimators=100, max_depth=10, criterion="gini", random_state=seed),
+        # Tuned in AI Studio: Normalize (Z-transformation) + SVM, radial kernel,
+        # C = 100, gamma = 0.01 (best of C 0.1/1/10/100 x gamma 0.01/0.1/1).
         # The calibration wrapper only turns the SVM's output into a probability
         # (for the likelihood gauge); the decision boundary is the same SVM.
         "SVM": make_pipeline(
             StandardScaler(),
             CalibratedClassifierCV(
-                SVC(kernel="rbf", gamma=0.1, C=1.0, random_state=seed), ensemble=False)),
-        # AI Studio: Normalize (Z-transformation) + k-NN, k = 5, Euclidean distance.
+                SVC(kernel="rbf", gamma=0.01, C=100.0, random_state=seed), ensemble=False)),
+        # Tuned in AI Studio: Normalize (Z-transformation) + k-NN, k = 11, Euclidean distance.
         "k-NN": make_pipeline(
-            StandardScaler(), KNeighborsClassifier(n_neighbors=5, metric="euclidean")),
+            StandardScaler(), KNeighborsClassifier(n_neighbors=11, metric="euclidean")),
     }
 
 

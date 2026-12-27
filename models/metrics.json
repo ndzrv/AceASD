@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-27T19:40:44+00:00",
+  "trained_at": "2026-12-27T22:21:35+00:00",
   "data_source": "real dataset: toddler_asd.csv",
   "n_samples": 1054,
   "asd_rate": 0.6907,
@@ -7,63 +7,63 @@
   "selected_model": "SVM",
   "importance_method": "permutation importance",
   "feature_importances": {
-    "A1": 0.0808,
-    "A2": 0.107,
-    "A3": 0.0808,
-    "A4": 0.0857,
-    "A5": 0.0931,
-    "A6": 0.1093,
-    "A7": 0.1086,
-    "A8": 0.1098,
-    "A9": 0.1372,
-    "A10": 0.0768,
-    "Age_Mons": 0.0046,
-    "Sex": 0.0007,
-    "Jaundice": 0.0051,
-    "Family_mem_with_ASD": 0.0005
+    "A1": 0.0959,
+    "A2": 0.1073,
+    "A3": 0.0839,
+    "A4": 0.1021,
+    "A5": 0.1001,
+    "A6": 0.1023,
+    "A7": 0.1006,
+    "A8": 0.0999,
+    "A9": 0.1082,
+    "A10": 0.0997,
+    "Age_Mons": 0.0,
+    "Sex": 0.0,
+    "Jaundice": 0.0,
+    "Family_mem_with_ASD": 0.0
   },
   "models": {
     "Random Forest": {
       "cv": {
         "accuracy": {
-          "mean": 0.9611,
-          "std": 0.0237
+          "mean": 0.9583,
+          "std": 0.0254
         },
         "precision": {
-          "mean": 0.9618,
-          "std": 0.0263
+          "mean": 0.958,
+          "std": 0.0271
         },
         "recall": {
           "mean": 0.9835,
-          "std": 0.0182
+          "std": 0.0201
         },
         "f1": {
-          "mean": 0.9723,
-          "std": 0.0168
+          "mean": 0.9703,
+          "std": 0.018
         },
         "roc_auc": {
-          "mean": 0.9955,
-          "std": 0.004
+          "mean": 0.9953,
+          "std": 0.0042
         },
         "confusion_matrix": {
-          "tn": 297,
-          "fp": 29,
+          "tn": 294,
+          "fp": 32,
           "fn": 12,
           "tp": 716
         }
       },
-      "cv_f1_mean": 0.9723,
-      "cv_f1_std": 0.0168,
+      "cv_f1_mean": 0.9703,
+      "cv_f1_std": 0.018,
       "test": {
-        "accuracy": 0.9495,
-        "precision": 0.9511,
+        "accuracy": 0.9464,
+        "precision": 0.9469,
         "recall_sensitivity": 0.9772,
-        "specificity": 0.8878,
-        "f1": 0.964,
-        "roc_auc": 0.9908,
+        "specificity": 0.8776,
+        "f1": 0.9618,
+        "roc_auc": 0.9905,
         "confusion_matrix": {
-          "tn": 87,
-          "fp": 11,
+          "tn": 86,
+          "fp": 12,
           "fn": 5,
           "tp": 214
         }
@@ -72,92 +72,92 @@
     "SVM": {
       "cv": {
         "accuracy": {
-          "mean": 0.981,
-          "std": 0.0164
+          "mean": 1.0,
+          "std": 0.0
         },
         "precision": {
-          "mean": 0.9837,
-          "std": 0.0133
+          "mean": 1.0,
+          "std": 0.0
         },
         "recall": {
-          "mean": 0.989,
-          "std": 0.0148
+          "mean": 1.0,
+          "std": 0.0
         },
         "f1": {
-          "mean": 0.9863,
-          "std": 0.0119
+          "mean": 1.0,
+          "std": 0.0
         },
         "roc_auc": {
-          "mean": 0.9987,
-          "std": 0.0018
+          "mean": 1.0,
+          "std": 0.0
         },
         "confusion_matrix": {
-          "tn": 314,
-          "fp": 12,
-          "fn": 8,
-          "tp": 720
+          "tn": 326,
+          "fp": 0,
+          "fn": 0,
+          "tp": 728
         }
       },
-      "cv_f1_mean": 0.9863,
-      "cv_f1_std": 0.0119,
+      "cv_f1_mean": 1.0,
+      "cv_f1_std": 0.0,
       "test": {
-        "accuracy": 0.9685,
-        "precision": 0.9772,
-        "recall_sensitivity": 0.9772,
-        "specificity": 0.949,
-        "f1": 0.9772,
-        "roc_auc": 0.9965,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall_sensitivity": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0,
+        "roc_auc": 1.0,
         "confusion_matrix": {
-          "tn": 93,
-          "fp": 5,
-          "fn": 5,
-          "tp": 214
+          "tn": 98,
+          "fp": 0,
+          "fn": 0,
+          "tp": 219
         }
       }
     },
     "k-NN": {
       "cv": {
         "accuracy": {
-          "mean": 0.945,
-          "std": 0.0188
+          "mean": 0.9516,
+          "std": 0.0196
         },
         "precision": {
-          "mean": 0.9734,
-          "std": 0.0156
+          "mean": 0.9781,
+          "std": 0.0215
         },
         "recall": {
-          "mean": 0.9464,
-          "std": 0.0199
+          "mean": 0.9518,
+          "std": 0.025
         },
         "f1": {
-          "mean": 0.9596,
-          "std": 0.0139
+          "mean": 0.9644,
+          "std": 0.0146
         },
         "roc_auc": {
-          "mean": 0.9879,
-          "std": 0.0075
+          "mean": 0.9932,
+          "std": 0.0055
         },
         "confusion_matrix": {
-          "tn": 307,
-          "fp": 19,
-          "fn": 39,
-          "tp": 689
+          "tn": 310,
+          "fp": 16,
+          "fn": 35,
+          "tp": 693
         }
       },
-      "cv_f1_mean": 0.9596,
-      "cv_f1_std": 0.0139,
+      "cv_f1_mean": 0.9644,
+      "cv_f1_std": 0.0146,
       "test": {
-        "accuracy": 0.9243,
-        "precision": 0.9577,
-        "recall_sensitivity": 0.9315,
-        "specificity": 0.9082,
-        "f1": 0.9444,
-        "roc_auc": 0.9775,
+        "accuracy": 0.9558,
+        "precision": 0.9767,
+        "recall_sensitivity": 0.9589,
+        "specificity": 0.949,
+        "f1": 0.9677,
+        "roc_auc": 0.9909,
         "confusion_matrix": {
-          "tn": 89,
-          "fp": 9,
-          "fn": 15,
-          "tp": 204
+          "tn": 93,
+          "fp": 5,
+          "fn": 9,
+          "tp": 210
         }
       }
     }
