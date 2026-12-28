@@ -44,7 +44,7 @@ def test_full_screening_flow():
 
 def test_about_page():
     at = st_testing.AppTest.from_file(APP, default_timeout=30).run()
-    at.sidebar.radio[0].set_value("🧩 About & model")
+    at.session_state["nav"] = "🧩 About & model"
     at = at.run()
     assert not at.exception
     assert any("SVM" in m.value for m in at.markdown)
@@ -61,3 +61,10 @@ def test_result_has_pdf_download():
     at = at.run()
     assert not at.exception
     assert any("PDF" in getattr(el, "label", "") for el in at.get("download_button"))
+
+    # The "How accurate" button on the result page opens About & model, and the
+    # back button returns to the same result.
+    at = click(at, "📊 How accurate")
+    assert any("About AceASD" in t.value for t in at.title)
+    at = click(at, "← Back to your result")
+    assert not at.title and any("Download PDF" in el.label for el in at.get("download_button"))
