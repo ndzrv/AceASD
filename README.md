@@ -30,7 +30,7 @@ and a **machine-learning classifier**.
    For A1–A9, the last three options score 1. A10 ("stares at nothing") is reverse-scored.
 3. The 14 features are scaled and go to the trained **Support Vector Machine (SVM)**, which returns:
    - **ASD traits detected / not detected** (probability ≥ 0.5)
-   - the model's probability and a **risk level** (Low < 40% ≤ Medium < 70% ≤ High)
+   - the model's probability and a **risk level** (Low below 50%, High at 50% or above, matching the result)
    - the classic **Q-CHAT-10 score** (0–10) and whether it is above the referral cut-off (> 3)
    - the behaviour areas that were flagged, plus next steps
 

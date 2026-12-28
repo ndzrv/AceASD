@@ -219,7 +219,6 @@ html:not(.js) .question { margin-bottom: 20px; }
 
 /* ===== Result ===== */
 .result-wrap { --accent: var(--good); }
-.result-wrap.risk-medium { --accent: var(--warn); }
 .result-wrap.risk-high { --accent: var(--bad); }
 .result-hero { display: flex; gap: 32px; align-items: center; flex-wrap: wrap;
                border-top: 6px solid var(--accent); animation: fadeUp .5s; }

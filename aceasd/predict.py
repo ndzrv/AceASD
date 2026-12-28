@@ -20,7 +20,7 @@ class ScreeningResult:
     probability: float  # model probability of ASD traits (0..1)
     qchat_score: int  # 0..10
     qchat_flag: bool  # score > 3
-    risk_level: str  # "Low" | "Medium" | "High"
+    risk_level: str  # "Low" | "High"
     model_name: str
     flagged_items: list[str] = field(default_factory=list)
     # Flagged behaviour areas with the model's feature importance (0..1, relative),
@@ -44,11 +44,9 @@ def load_model():
 
 
 def _risk_level(prob: float) -> str:
-    if prob >= 0.7:
-        return "High"
-    if prob >= 0.4:
-        return "Medium"
-    return "Low"
+    """Two levels only, using the same 0.5 cut-off as ``asd_traits`` so the risk
+    level always agrees with the headline result."""
+    return "High" if prob >= 0.5 else "Low"
 
 
 def predict(answers: dict[str, int], age_months: int, sex_male: bool,

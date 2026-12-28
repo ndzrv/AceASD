@@ -574,7 +574,7 @@ def page_result() -> None:
     if r is None:
         go(STEP_WELCOME)
         st.rerun()
-    color = {"Low": "var(--good)", "Medium": "var(--warn)", "High": "var(--bad)"}[r.risk_level]
+    color = {"Low": "var(--good)", "High": "var(--bad)"}[r.risk_level]
     pct = round(r.probability * 100)
     who = html.escape(st.session_state.p_name.strip())
     whose = f"{who}'s" if who else "Your child's"
