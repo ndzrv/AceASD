@@ -95,3 +95,11 @@ def test_api(client):
     assert resp.status_code == 200
     assert body["asd_traits_detected"] is False
     assert "disclaimer" in body
+
+
+def test_pdf_report():
+    from aceasd.report import build_pdf
+    r = predict(ATYPICAL, 24, True, False, False)
+    pdf = build_pdf(r, ATYPICAL, child_name="Ünal <b>", age_months=24, sex="Boy",
+                    jaundice="No", family_asd="Yes")
+    assert pdf.startswith(b"%PDF") and len(pdf) > 3000

@@ -17,6 +17,7 @@ import pandas as pd
 import streamlit as st
 
 from aceasd.predict import ScreeningResult, load_model, predict
+from aceasd.report import build_pdf
 from aceasd.questions import ICONS, QUESTIONS, TIPS
 from aceasd.train import METRICS_PATH
 
@@ -292,22 +293,10 @@ def page_review() -> None:
         st.rerun()
 
 
-def result_report(r: ScreeningResult) -> str:
-    name = st.session_state.p_name.strip() or "Child"
-    lines = [
-        "AceASD screening summary", "=" * 24,
-        f"Child: {name}, {st.session_state.p_age} months, {st.session_state.p_sex}",
-        f"Jaundice at birth: {st.session_state.p_jaundice} | Family history of ASD: {st.session_state.p_family}",
-        "",
-        f"Result: {'Early signs of autism traits detected' if r.asd_traits else 'No significant autism traits detected'}",
-        f"{r.model_name} likelihood: {r.probability:.0%} ({r.risk_level})",
-        f"Q-CHAT-10 score: {r.qchat_score}/10 ({'above' if r.qchat_flag else 'not above'} referral cut-off of 3)",
-        "", "Answers:",
-    ]
-    for i, q in enumerate(QUESTIONS):
-        lines.append(f"  Q{i + 1}. {q.text}\n      -> {q.options[st.session_state.answers[q.key]]}")
-    lines += ["", f"Flagged areas: {', '.join(r.flagged_items) or 'none'}", "", DISCLAIMER]
-    return "\n".join(lines)
+def result_pdf(r: ScreeningResult) -> bytes:
+    return build_pdf(r, st.session_state.answers, child_name=st.session_state.p_name,
+                     age_months=st.session_state.p_age, sex=st.session_state.p_sex,
+                     jaundice=st.session_state.p_jaundice, family_asd=st.session_state.p_family)
 
 
 def page_result() -> None:
@@ -388,7 +377,9 @@ def page_result() -> None:
 
     c1, c2 = st.columns(2)
     c1.button("↺ Start a new screening", type="primary", use_container_width=True, on_click=reset)
-    c2.download_button("⬇️ Download summary", result_report(r), file_name="aceasd_result.txt",
+    safe_name = "".join(ch for ch in st.session_state.p_name if ch.isalnum()) or "child"
+    c2.download_button("📄 Download PDF report", result_pdf(r),
+                       file_name=f"AceASD_report_{safe_name}.pdf", mime="application/pdf",
                        use_container_width=True)
     st.caption(f"Prediction by the **{r.model_name}** model using Q-CHAT-10 answers plus age, sex, "
                "jaundice and family history. See *About & model* in the sidebar for accuracy figures.")
