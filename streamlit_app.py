@@ -29,7 +29,6 @@ DISCLAIMER = ("AceASD is a screening aid, not a diagnosis. It does not replace a
               "by a paediatrician, developmental specialist or other qualified medical "
               "professional.")
 
-AVATARS = ["🧒", "👦", "👧", "👶", "🧸", "🐻", "🐰", "🦁"]
 OPTION_EMOJI = {
     "Always": "🌟", "Usually": "👍", "Sometimes": "🤏", "Rarely": "🌥️", "Never": "🚫",
     "Very easy": "😄", "Quite easy": "🙂", "Quite difficult": "😕", "Very difficult": "😣",
@@ -273,7 +272,7 @@ h1, h2, h3 { color: var(--ink); font-weight: 900 !important; }
 def init_state() -> None:
     defaults = {"step": STEP_WELCOME, "answers": {}, "return_to_review": False, "result": None,
                 "p_name": "", "p_age": 24, "p_sex": "Boy", "p_jaundice": "No", "p_family": "No",
-                "p_avatar": AVATARS[0], "celebrated": False}
+                "celebrated": False}
     for k, v in defaults.items():
         st.session_state.setdefault(k, v)
 
@@ -301,6 +300,10 @@ def go(step: int) -> None:
 def reset() -> None:
     for k in list(st.session_state.keys()):
         del st.session_state[k]
+
+
+def child_icon() -> str:
+    return "👦" if st.session_state.p_sex == "Boy" else "👧"
 
 
 def child_name(default: str = "your child") -> str:
@@ -393,7 +396,7 @@ def companion_panel(current_q: int | None = None, message: str = "", mood: str =
                                use_container_width=True, on_click=jump_to_question, args=(i,))
     name = html.escape(child_name("Your child"))
     with st.container(key="kidchip"):
-        st.button(f"{st.session_state.p_avatar}  {name} · {st.session_state.p_age} months  ✏️",
+        st.button(f"{child_icon()}  {name} · {st.session_state.p_age} months  ✏️",
                   key="edit_profile", use_container_width=True, on_click=go, args=(STEP_PROFILE,),
                   help="Edit your child's details")
 
@@ -449,7 +452,6 @@ def page_profile() -> None:
         st.markdown('<h2 style="margin:.2rem 0 .6rem">About your child</h2>', unsafe_allow_html=True)
         st.text_input("Child's first name or nickname (optional)", max_chars=30,
                       placeholder="e.g. Adam", **bind("name"))
-        st.pills("Pick an avatar", AVATARS, **bind("avatar"))
         st.slider("Age (months)", 12, 36, **bind("age"))
         c1, c2, c3 = st.columns(3)
         c1.segmented_control("Sex", ["Boy", "Girl"], **bind("sex"))
@@ -465,13 +467,13 @@ def page_profile() -> None:
     with right:
         m = st.session_state.p_age
         yrs = f"{m // 12} yr{'s' if m >= 24 else ''}" + (f" {m % 12} m" if m % 12 else "")
-        size = 54 + (m - 12) * 1.6  # the avatar "grows" with age
+        size = 54 + (m - 12) * 1.6  # the child icon "grows" with age
         tags = [f"{'👦' if st.session_state.p_sex == 'Boy' else '👧'} {st.session_state.p_sex}",
                 f"🟡 Jaundice: {st.session_state.p_jaundice}",
                 f"👪 Family history: {st.session_state.p_family}"]
         st.markdown(f"""
         <div class="kidcard">
-          <div class="av"><span style="font-size:{size:.0f}px; line-height:1">{st.session_state.p_avatar}</span></div>
+          <div class="av"><span style="font-size:{size:.0f}px; line-height:1">{child_icon()}</span></div>
           <div class="nm">{html.escape(child_name("Your child"))}</div>
           <div class="ag">🎂 {m} months · {yrs}</div>
           <div class="growth"><span style="width:{(m - 12) / 24 * 100:.0f}%"></span></div>
@@ -611,7 +613,7 @@ def page_result() -> None:
     with right:
         st.markdown(f"""
         <div class="card" style="border-top:6px solid {color}">
-          <span class="muted" style="font-weight:800">{st.session_state.p_avatar} Screening result for {who or "your child"}</span>
+          <span class="muted" style="font-weight:800">{child_icon()} Screening result for {who or "your child"}</span>
           <h2 style="margin:.3rem 0 .6rem">{title}</h2>
           <p>{body}</p>
         </div>""", unsafe_allow_html=True)

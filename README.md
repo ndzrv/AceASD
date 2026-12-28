@@ -50,7 +50,7 @@ The Streamlit app has a wide, two-column layout:
 - **Ace the owl** guides parents with tips and encouragement.
 - A **clickable journey map** shows the 10 questions.
 - **Emoji answer tiles** make each choice quick to tap.
-- A **live child card** with an avatar fills in as the profile is completed.
+- A **live child card** fills in as the profile is completed.
 - The result page has a **likelihood gauge**, a flip-card **behaviour map**, tabs for the score,
   next steps and answers, and a **PDF report**.
 
