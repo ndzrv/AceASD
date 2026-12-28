@@ -48,3 +48,16 @@ def test_about_page():
     at = at.run()
     assert not at.exception
     assert any("SVM" in m.value for m in at.markdown)
+
+
+def test_result_has_pdf_download():
+    at = st_testing.AppTest.from_file(APP, default_timeout=30).run()
+    at.session_state["answers"] = {q: 0 for q in [f"A{i}" for i in range(1, 11)]}
+    at.session_state["step"] = 1
+    at.run()
+    from aceasd.predict import predict
+    at.session_state["result"] = predict(at.session_state["answers"], 24, True, False, False)
+    at.session_state["step"] = 13
+    at = at.run()
+    assert not at.exception
+    assert any("PDF" in getattr(el, "label", "") for el in at.get("download_button"))

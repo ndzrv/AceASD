@@ -119,6 +119,7 @@ aceasd/questions.py   Q-CHAT-10 questions, options and scoring rules
 aceasd/data.py        Real-dataset loader and synthetic data generator
 aceasd/train.py       Model comparison, selection and saving
 aceasd/predict.py     Inference used by the app
+aceasd/report.py      PDF screening report (Streamlit "Download PDF report" button)
 templates/, static/   Web UI
 tests/                Pytest suite
 ```
