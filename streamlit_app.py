@@ -22,7 +22,7 @@ from aceasd.questions import ICONS, QUESTIONS, TIPS
 from aceasd.train import METRICS_PATH
 
 st.set_page_config(page_title="AceASD · Early ASD Screening", page_icon="🧩",
-                   layout="centered", initial_sidebar_state="collapsed")
+                   layout="centered")
 
 N_Q = len(QUESTIONS)
 STEP_WELCOME, STEP_PROFILE, STEP_REVIEW, STEP_RESULT = 0, 1, N_Q + 2, N_Q + 3
@@ -62,6 +62,12 @@ div[data-testid="stProgress"] > div > div > div > div {
 .ace-logo { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff;
   background:linear-gradient(135deg,var(--brand),var(--brand2)); font-size:1.2rem; }
 .ace-brand b { color: var(--brand); }
+/* Top navigation (replaces the sidebar) */
+.st-key-topnav [data-testid="stHorizontalBlock"] { align-items:center; }
+.st-key-topnav [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
+.st-key-topnav [data-testid="stButtonGroup"] { display:flex; justify-content:flex-end; width:auto; }
+.st-key-topnav button { border-radius:99px !important; font-weight:800; }
+[data-testid="stSidebarCollapsedControl"], [data-testid="stSidebar"] { display:none; }
 .card { background:#ffffffee; border:1px solid var(--line); border-radius:22px; padding:26px;
   box-shadow:0 10px 30px -12px rgba(76,52,180,.25); margin-bottom:14px; animation: up .45s ease; }
 @keyframes up { from { opacity:0; transform: translateY(14px); } }
@@ -177,9 +183,28 @@ def edit_question(q_index: int) -> None:
 
 
 # --------------------------------------------------------------------------- pages
+PAGES = ["🧒 Screening", "🧩 About & model"]
+
+
+def show_page(name: str) -> None:
+    st.session_state.nav = name
+
+
+def top_nav() -> str:
+    """Logo on the left, page switcher on the right. Returns the selected page."""
+    st.session_state.setdefault("nav", PAGES[0])
+    with st.container(key="topnav"):
+        c1, c2 = st.columns([1, 1.4])
+        c1.markdown('<div class="ace-brand"><span class="ace-logo">A</span>'
+                    '<span>Ace<b>ASD</b></span></div>', unsafe_allow_html=True)
+        c2.segmented_control("Page", PAGES, key="nav", label_visibility="collapsed")
+    # Clicking the selected option again deselects it; treat that as staying put.
+    if st.session_state.nav is None:
+        st.session_state.nav = PAGES[0]
+    return st.session_state.nav
+
+
 def header() -> None:
-    st.markdown('<div class="ace-brand"><span class="ace-logo">A</span><span>Ace<b>ASD</b></span></div>',
-                unsafe_allow_html=True)
     step = st.session_state.step
     if STEP_PROFILE <= step <= STEP_REVIEW:
         done = len(st.session_state.answers)
@@ -382,10 +407,15 @@ def page_result() -> None:
                        file_name=f"AceASD_report_{safe_name}.pdf", mime="application/pdf",
                        use_container_width=True)
     st.caption(f"Prediction by the **{r.model_name}** model using Q-CHAT-10 answers plus age, sex, "
-               "jaundice and family history. See *About & model* in the sidebar for accuracy figures.")
+               "jaundice and family history.")
+    st.button("📊 How accurate is the model? See About & model →", use_container_width=True,
+              on_click=show_page, args=(PAGES[1],))
 
 
 def page_about() -> None:
+    back = ("← Back to your result" if st.session_state.step == STEP_RESULT
+            else "← Back to the screening")
+    st.button(back, on_click=show_page, args=(PAGES[0],))
     st.title("🧩 About AceASD")
     st.write("AceASD helps parents notice early signs of autism spectrum disorder (ASD) in toddlers "
              "aged 12–36 months using the 10-item **Quantitative Checklist for Autism in Toddlers "
@@ -443,10 +473,9 @@ negatives, and the model is only as good as its training data.
 # --------------------------------------------------------------------------- main
 def main() -> None:
     init_state()
-    page = st.sidebar.radio("Menu", ["🧒 Screening", "🧩 About & model"], label_visibility="collapsed")
-    st.sidebar.caption(DISCLAIMER)
+    page = top_nav()
 
-    if page.endswith("About & model"):
+    if page == PAGES[1]:
         page_about()
     else:
         header()
