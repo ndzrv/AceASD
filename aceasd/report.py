@@ -27,7 +27,7 @@ BRAND_SOFT = colors.HexColor("#efeaff")
 INK = colors.HexColor("#1e1b3a")
 MUTED = colors.HexColor("#6b6889")
 LINE = colors.HexColor("#e7e3f7")
-RISK_COLOURS = {"Low": colors.HexColor("#16a37f"), "Medium": colors.HexColor("#f29a1f"),
+RISK_COLOURS = {"Low": colors.HexColor("#16a37f"),
                 "High": colors.HexColor("#e5484d")}
 
 DISCLAIMER = ("AceASD is a screening aid, not a diagnosis. It does not replace assessment by a "

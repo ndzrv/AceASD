@@ -103,3 +103,22 @@ def test_pdf_report():
     pdf = build_pdf(r, ATYPICAL, child_name="Ünal <b>", age_months=24, sex="Boy",
                     jaundice="No", family_asd="Yes")
     assert pdf.startswith(b"%PDF") and len(pdf) > 3000
+
+
+def test_only_two_risk_levels_matching_result():
+    """Risk level is Low or High only, and always agrees with the headline result."""
+    import itertools
+    from aceasd.questions import QUESTIONS
+    seen = set()
+    # A spread of answer patterns from 0 to 10 flagged items.
+    for flags in range(11):
+        answers = {}
+        for i, q in enumerate(QUESTIONS):
+            flag = i < flags
+            answers[q.key] = (0 if flag else 4) if q.reverse else (4 if flag else 0)
+        for age, male, jaund, fam in itertools.product([14, 30], [True, False], [False, True], [False, True]):
+            r = predict(answers, age, male, jaund, fam)
+            seen.add(r.risk_level)
+            assert r.risk_level in {"Low", "High"}
+            assert (r.risk_level == "High") == r.asd_traits
+    assert seen == {"Low", "High"}
